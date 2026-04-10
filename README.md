@@ -2,6 +2,8 @@
 
 **Shopify storefront audits** — lab scores (Google PageSpeed / Lighthouse), real-user signals when available, HTML trust checks, cart/checkout probes, and **AI-generated, copy-paste-ready theme fixes** (Liquid, HTML, CSS).
 
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/32267de1-03b2-4eb4-b6fa-6d0c94fbe8f4" />
+
 Built as a portfolio-grade Next.js app: typed pipeline, Zod-validated reports, and a merchant-focused dashboard (PDF / JSON / Markdown export).
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black)
