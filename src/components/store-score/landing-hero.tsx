@@ -76,8 +76,13 @@ export function LandingHero() {
         <form onSubmit={runAudit} className="mt-12 w-full max-w-2xl">
           <div className="relative flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-2 shadow-sm ring-1 ring-foreground/[0.04] sm:flex-row sm:items-center sm:p-2">
             <Input
-              type="url"
+              type="text"
+              inputMode="url"
               name="storeUrl"
+              autoComplete="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://your-store.myshopify.com"
