@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -81,6 +81,11 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  /* Store score — “Ask about audit” split border (tokens only; no literals in components) */
+  --stroke-width-emphasis: 0.1rem;
+  --store-score-audit-chat-border-width: var(--stroke-width-emphasis);
+  --store-score-audit-chat-border-start: oklch(0.5 0.2 264);
+  --store-score-audit-chat-border-end: var(--destructive);
 }
 
 .dark {
@@ -115,6 +120,8 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --store-score-audit-chat-border-start: oklch(0.72 0.16 264);
+  --store-score-audit-chat-border-end: var(--destructive);
 }
 
 @layer base {
@@ -127,4 +134,36 @@
   html {
     @apply font-sans;
   }
+}
+
+/**
+ * Unlayered on purpose: the shared Button uses Tailwind `border` (utilities layer),
+ * which wins over @layer components and was forcing a 1px outline so token changes had no effect.
+ */
+button.store-score-audit-chat-trigger {
+  border-width: var(--store-score-audit-chat-border-width);
+  border-style: solid;
+  border-color: transparent;
+  background:
+    linear-gradient(var(--background), var(--background)) padding-box,
+    linear-gradient(
+        to right,
+        var(--store-score-audit-chat-border-start) 0 50%,
+        var(--store-score-audit-chat-border-end) 50% 100%
+      )
+      border-box;
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
+}
+
+button.store-score-audit-chat-trigger:hover,
+button.store-score-audit-chat-trigger[aria-expanded="true"] {
+  background:
+    linear-gradient(var(--muted), var(--muted)) padding-box,
+    linear-gradient(
+        to right,
+        var(--store-score-audit-chat-border-start) 0 50%,
+        var(--store-score-audit-chat-border-end) 50% 100%
+      )
+      border-box;
 }
