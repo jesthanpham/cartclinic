@@ -10,7 +10,10 @@ import type {
   FieldMetricsSnapshot,
   SlimLighthouseAudit,
 } from "@/lib/audit/schemas";
-import type { ScoreDerivationDetail } from "@/lib/audit/scoring";
+import {
+  fieldMobilePerformanceScore,
+  type ScoreDerivationDetail,
+} from "@/lib/audit/scoring";
 import {
   LIGHTHOUSE_A11Y_AUDIT_IDS,
   LIGHTHOUSE_BP_AUDIT_IDS,
@@ -497,6 +500,11 @@ function OverallSpeedScoresBlurb({
   );
 }
 
+function formatSpeedTileScore(n: number | null | undefined): string {
+  if (n == null || !Number.isFinite(n)) return "—";
+  return String(Math.round(n));
+}
+
 function SpeedByDevicePanel({
   report,
   sd,
@@ -504,6 +512,24 @@ function SpeedByDevicePanel({
   report: CartClinicReport;
   sd: ScoreDerivationDetail | undefined;
 }) {
+  const m = report.performanceMetrics.mobile;
+  const d = report.performanceMetrics.desktop;
+  const fm = report.performanceMetrics.fieldMetrics;
+  const phoneLabRaw = sd?.mobileLighthousePerformanceScore ?? m.performanceScore;
+  const phoneFieldRaw = fieldMobilePerformanceScore(fm);
+  const computerLabRaw =
+    d.performanceScore != null && Number.isFinite(d.performanceScore)
+      ? d.performanceScore
+      : report.desktopScore;
+  const computerFieldRaw = phoneFieldRaw;
+
+  const phoneLabTitle =
+    sd?.mobilePerformanceScoreSource === "crux_field" &&
+    sd.mobileLighthousePerformanceScore != null &&
+    Number.isFinite(sd.mobileLighthousePerformanceScore)
+      ? `Google lab mobile (comparison): ${Math.round(sd.mobileLighthousePerformanceScore)}`
+      : undefined;
+
   return (
     <div className="w-full min-w-0 space-y-3 self-stretch border-t border-border/50 pt-4">
       <div>
@@ -514,26 +540,41 @@ function SpeedByDevicePanel({
       <div className="grid w-full min-w-0 grid-cols-2 gap-3">
         <div className="min-w-0 rounded-xl border border-border/60 bg-muted/20 px-3 py-3 text-center sm:px-4">
           <p className="text-balance text-sm leading-snug text-muted-foreground">
-            {sd?.mobilePerformanceScoreSource === "crux_field" ? "Phone (Chrome users)" : "Phone (lab test)"}
+            {merchantCopy.speedTilePhoneLab}
           </p>
-          <p
-            className="font-heading text-xl font-semibold tabular-nums"
-            title={
-              sd?.mobilePerformanceScoreSource === "crux_field" &&
-              sd.mobileLighthousePerformanceScore != null &&
-              Number.isFinite(sd.mobileLighthousePerformanceScore)
-                ? `Google lab mobile (comparison): ${sd.mobileLighthousePerformanceScore}`
-                : undefined
-            }
-          >
-            {report.mobileScore}
+          <p className="font-heading text-xl font-semibold tabular-nums" title={phoneLabTitle}>
+            {formatSpeedTileScore(phoneLabRaw)}
           </p>
         </div>
         <div className="min-w-0 rounded-xl border border-border/60 bg-muted/20 px-3 py-3 text-center sm:px-4">
-          <p className="text-balance text-sm leading-snug text-muted-foreground">Computer (lab test)</p>
-          <p className="font-heading text-xl font-semibold tabular-nums">{report.desktopScore}</p>
+          <p className="text-balance text-sm leading-snug text-muted-foreground">
+            {merchantCopy.speedTilePhoneField}
+          </p>
+          <p className="font-heading text-xl font-semibold tabular-nums">
+            {formatSpeedTileScore(phoneFieldRaw)}
+          </p>
+        </div>
+        <div className="min-w-0 rounded-xl border border-border/60 bg-muted/20 px-3 py-3 text-center sm:px-4">
+          <p className="text-balance text-sm leading-snug text-muted-foreground">
+            {merchantCopy.speedTileComputerLab}
+          </p>
+          <p className="font-heading text-xl font-semibold tabular-nums">
+            {formatSpeedTileScore(computerLabRaw)}
+          </p>
+        </div>
+        <div
+          className="min-w-0 rounded-xl border border-border/60 bg-muted/20 px-3 py-3 text-center sm:px-4"
+          title={merchantCopy.speedByDeviceFieldFootnote}
+        >
+          <p className="text-balance text-sm leading-snug text-muted-foreground">
+            {merchantCopy.speedTileComputerField}
+          </p>
+          <p className="font-heading text-xl font-semibold tabular-nums">
+            {formatSpeedTileScore(computerFieldRaw)}
+          </p>
         </div>
       </div>
+      <p className="text-xs leading-relaxed text-muted-foreground">{merchantCopy.speedByDeviceFieldFootnote}</p>
     </div>
   );
 }
@@ -662,7 +703,7 @@ export function DashboardShell({ initialStoreUrl }: Props) {
         "mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:max-w-2xl lg:py-6",
         "transition-transform duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform",
         auditChatOpen
-          ? "lg:-translate-x-[clamp(72px,14vw,220px)]"
+          ? "lg:-translate-x-[clamp(72px,14vw,220px)] lg:shadow-[inset_-1px_0_0_var(--border)]"
           : "lg:translate-x-0",
       )}
     >
@@ -913,27 +954,17 @@ export function DashboardShell({ initialStoreUrl }: Props) {
       </div>
 
       <div className="lg:hidden">
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-8 flex flex-col gap-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             <CartClinicWordmark className="uppercase" />
           </p>
           <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">{merchantCopy.pageTitle}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Store: <span className="font-mono text-foreground/90">{report.storeUrl}</span>
+            Store: <span className="font-mono text-foreground/90 break-all">{report.storeUrl}</span>
           </p>
-          {summary ? (
-            <div className="mt-4 max-w-2xl">
-              <h2 className="text-base font-semibold text-foreground">What we found</h2>
-              <ul className="mt-2 list-inside list-disc space-y-1.5 text-base leading-relaxed text-muted-foreground">
-                {summaryToBullets(summary, 5).map((line, i) => (
-                  <li key={i}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex max-w-full flex-wrap gap-2">
           <ReportExportButtons report={report} />
           <ReportPdfButton report={report} />
           <Button
@@ -949,6 +980,16 @@ export function DashboardShell({ initialStoreUrl }: Props) {
             {auditChatOpen ? "Close chat" : "Ask about audit"}
           </Button>
         </div>
+        {summary ? (
+          <div className="max-w-2xl">
+            <h2 className="text-base font-semibold text-foreground">What we found</h2>
+            <ul className="mt-2 list-inside list-disc space-y-1.5 text-base leading-relaxed text-muted-foreground">
+              {summaryToBullets(summary, 5).map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
 
       {showDelta && prev && pm ? (

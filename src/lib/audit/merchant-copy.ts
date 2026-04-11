@@ -11,6 +11,12 @@ export const merchantCopy = {
   speedByDeviceTitle: "Speed by device",
   speedByDeviceHint:
     "Compare phone vs computer. These feed into your Performance score above — they are not added again into overall.",
+  speedTilePhoneLab: "Phone (Google lab)",
+  speedTilePhoneField: "Phone (Chrome users)",
+  speedTileComputerLab: "Computer (Google lab)",
+  speedTileComputerField: "Computer (Chrome users)",
+  speedByDeviceFieldFootnote:
+    "Chrome user numbers use Google’s URL-level data in PageSpeed. Phone and computer field tiles show the same composite when present—Google does not expose separate desktop field scores in this report.",
   headlinePillars: "Scores that feed your headline grade",
   labSpeedScores: "Speed scores (Google’s lab test)",
   /** Suffix after headline phone score when sourced from Chrome UX Report field data. */
@@ -22,7 +28,7 @@ export const merchantCopy = {
     "Google runs an automated check on this page—not a full store crawl. Scores are 0–100.",
   speedStabilityLab: "Speed & stability (lab)",
   speedStabilityLabHint:
-    "LCP (Largest Contentful Paint) is roughly when the main content shows. CLS (Cumulative Layout Shift) is how much the page jumps while loading. When Chrome field data exists, we show real-user main-content timing first on the phone row; the Google lab number (simulated slower mobile network and CPU) is secondary so it doesn’t look like every shopper waits that long. Computer row is still lab-only. Lab values stay useful for comparisons and finding bottlenecks.",
+    "LCP (Largest Contentful Paint) is roughly when the main content shows. CLS (Cumulative Layout Shift) is how much the page jumps while loading. When Chrome field data exists, we show real-user signals alongside lab scores in Speed by device; the Google lab number (simulated slower mobile network and CPU on phone) stays useful for comparisons and finding bottlenecks.",
   phoneLcpPrimaryFieldLead: "Real Chrome users (main content)",
   phoneLcpLabSecondary: "Google lab (simulated mobile)",
   /** Native tooltip on lab LCP values (phone + computer). */

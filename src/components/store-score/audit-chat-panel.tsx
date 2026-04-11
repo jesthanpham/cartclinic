@@ -96,6 +96,7 @@ function stripAuditChatMarkdown(text: string): string {
     let chunk = text.slice(i, chunkEnd);
     chunk = chunk
       .replace(/^#{1,6}\s+/gm, "")
+      .replace(/^#{1,6}$/gm, "")
       .replace(/^\s*[-*+]\s+(?=\S)/gm, "")
       .replace(/^\s*\d+\.\s+(?=\S)/gm, "")
       .replace(/^>\s?/gm, "")
@@ -387,9 +388,9 @@ export function AuditChatPanel({ report, open, greetingReplayKey, onClose }: Pro
           animate={{ x: 0 }}
           exit={{ x: "100%" }}
           transition={{ type: "tween", duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
-          className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col border-l border-border/50 bg-background shadow-xl"
+          className="fixed bottom-0 right-0 top-14 z-40 flex w-full max-w-md flex-col border-l-2 border-border bg-background/95 shadow-xl backdrop-blur-md"
         >
-          <header className="flex shrink-0 items-start justify-between gap-2 border-b border-border/40 bg-background px-3 py-3 sm:px-4">
+          <header className="flex shrink-0 items-start justify-between gap-2 border-b border-border bg-background px-3 py-3 sm:px-4">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <MessageCircle className="size-4 shrink-0 text-primary" aria-hidden />
@@ -403,23 +404,23 @@ export function AuditChatPanel({ report, open, greetingReplayKey, onClose }: Pro
             </div>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="icon-sm"
-              className="shrink-0"
+              className="shrink-0 rounded-full border-border bg-background shadow-sm hover:bg-muted/80"
               onClick={(e) => {
                 e.preventDefault();
                 handleClose();
               }}
               aria-label="Close chat"
             >
-              <X className="size-4" />
+              <X className="size-4" aria-hidden />
             </Button>
           </header>
 
           <div
             ref={scrollRef}
             onScroll={handleScroll}
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-muted/25 px-3 py-3 sm:px-4"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-muted/60 px-3 py-3 sm:px-4"
           >
             <div ref={scrollContentRef} className="flex min-w-0 flex-col gap-2">
             <div key={GREETING_ROW_ID} className="shrink-0">
@@ -448,11 +449,10 @@ export function AuditChatPanel({ report, open, greetingReplayKey, onClose }: Pro
               ) : (
                 <motion.div
                   key={m.id}
-                  layout
                   initial={{ opacity: 0, y: 8, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ type: "spring", stiffness: 480, damping: 36 }}
-                  className="mr-auto max-w-[92%] rounded-2xl rounded-bl-md border border-border/40 bg-background px-3.5 py-2.5 text-sm text-foreground shadow-sm"
+                  className="mr-auto min-w-0 max-w-[92%] rounded-2xl rounded-bl-md border border-border/40 bg-background px-3.5 py-2.5 text-sm text-foreground shadow-sm"
                 >
                   <AuditChatMessageBody
                     fullText={stripAuditChatMarkdown(
@@ -495,7 +495,7 @@ export function AuditChatPanel({ report, open, greetingReplayKey, onClose }: Pro
 
           <form
             onSubmit={handleSubmit}
-            className="flex shrink-0 gap-2 border-t border-border/40 bg-background p-3"
+            className="flex shrink-0 gap-2 border-t border-border bg-background p-3"
           >
             <Input
               value={input}

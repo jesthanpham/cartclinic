@@ -28,7 +28,10 @@ function fenceLangToFixLanguage(lang: string): FixLanguage {
   return map[l] ?? "other";
 }
 
-/** Split assistant prose into visual paragraphs (blank lines + common single-newline section breaks). */
+/**
+ * Split assistant prose into paragraphs: blank lines, then single newlines after
+ * sentence end before a new sentence (common LLM shape).
+ */
 function splitProseParagraphs(text: string): string[] {
   const normalized = text.replace(/\r\n/g, "\n").trimEnd();
   if (!normalized) return [];
@@ -37,29 +40,38 @@ function splitProseParagraphs(text: string): string[] {
     .split(/\n{2,}/)
     .map((s) => s.trim())
     .filter(Boolean);
-  if (coarse.length > 1) return coarse;
+  const chunks = coarse.length > 1 ? coarse : [normalized.trim()].filter(Boolean);
 
-  const single = coarse[0] ?? normalized;
-  if (single.length < 200) return [single];
-
-  // e.g. "In order of impact:\nAdd a meta…" or "…(5 min).\nRemove unused…"
-  const subs = single
-    .split(/(?<=[.:!?])\n(?=[A-Z0-9"'(])/g)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return subs.length > 1 ? subs : [single];
+  const out: string[] = [];
+  for (const chunk of chunks) {
+    const subs = chunk
+      .split(/(?<=[.:!?])\n(?=[A-Z0-9"'(])/g)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    out.push(...(subs.length > 1 ? subs : [chunk]));
+  }
+  return out;
 }
 
-function renderPlainChatProse(text: string, keyBase: string): ReactNode[] {
+function renderPlainChatProse(
+  text: string,
+  keyBase: string,
+  streaming: boolean,
+): ReactNode[] {
   const paras = splitProseParagraphs(text);
   if (paras.length === 0) return [];
+
+  const pClass = [
+    "m-0 min-w-0 text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]",
+    streaming ? "" : "text-pretty",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return [
-    <div key={keyBase} className="space-y-3">
+    <div key={keyBase} className="flex min-w-0 flex-col gap-5">
       {paras.map((p, i) => (
-        <p
-          key={`${keyBase}-${i}`}
-          className="m-0 text-pretty text-sm leading-relaxed whitespace-pre-wrap first:mt-0"
-        >
+        <p key={`${keyBase}-${i}`} className={pClass}>
           {p}
         </p>
       ))}
@@ -68,7 +80,7 @@ function renderPlainChatProse(text: string, keyBase: string): ReactNode[] {
 }
 
 /** Fenced code only; prose is plain text (no inline `code` styling). */
-function renderChatPlainWithFences(text: string): ReactNode[] {
+function renderChatPlainWithFences(text: string, streaming: boolean): ReactNode[] {
   const out: ReactNode[] = [];
   const fence = /```(\w*)\n([\s\S]*?)```/g;
   let lastIndex = 0;
@@ -77,14 +89,12 @@ function renderChatPlainWithFences(text: string): ReactNode[] {
   while ((m = fence.exec(text)) !== null) {
     const before = text.slice(lastIndex, m.index);
     if (before.trim()) {
-      out.push(
-        ...renderPlainChatProse(before, `p-${blockIdx}`),
-      );
+      out.push(...renderPlainChatProse(before, `p-${blockIdx}`, streaming));
     }
     const lang = m[1] ?? "";
     const code = m[2].trimEnd();
     out.push(
-      <div key={`f-${blockIdx}`} className="my-2">
+      <div key={`f-${blockIdx}`} className="my-2 min-w-0">
         <HighlightedCode code={code} language={fenceLangToFixLanguage(lang)} />
       </div>,
     );
@@ -97,13 +107,13 @@ function renderChatPlainWithFences(text: string): ReactNode[] {
   if (fenceStart !== -1) {
     const beforeFence = tail.slice(0, fenceStart);
     if (beforeFence.trim()) {
-      out.push(...renderPlainChatProse(beforeFence, `pt-${blockIdx}`));
+      out.push(...renderPlainChatProse(beforeFence, `pt-${blockIdx}`, streaming));
     }
     const partial = tail.slice(fenceStart);
     out.push(
       <pre
         key="partial-fence"
-        className="my-2 max-h-52 overflow-auto rounded-lg border border-border/80 bg-muted/40 p-3 font-mono text-xs leading-relaxed text-foreground"
+        className="my-2 max-h-52 min-w-0 overflow-auto rounded-lg border border-border/80 bg-muted/40 p-3 font-mono text-xs leading-relaxed text-foreground [overflow-wrap:anywhere] whitespace-pre-wrap break-words"
       >
         {partial}
       </pre>,
@@ -112,7 +122,7 @@ function renderChatPlainWithFences(text: string): ReactNode[] {
   }
 
   if (tail) {
-    out.push(...renderPlainChatProse(tail, `pe-${blockIdx}`));
+    out.push(...renderPlainChatProse(tail, `pe-${blockIdx}`, streaming));
   }
   return out;
 }
@@ -136,13 +146,8 @@ export function AuditChatMessageBody({
   const awaitingTokens =
     status === "submitted" || status === "streaming";
 
-  /** While the model is still responding — slightly slower tick; post-stream uses faster tick, still 1 char/step. */
   const streamingPhase = isLatestAssistant && awaitingTokens;
 
-  /**
-   * First paint for this bubble: if the reply is already done (e.g. chat panel was closed and reopened),
-   * do not run the typewriter — only animate for an assistant row that was live streaming on mount.
-   */
   const skipTypewriterRef = useRef<boolean | null>(null);
   if (skipTypewriterRef.current === null) {
     skipTypewriterRef.current =
@@ -153,7 +158,6 @@ export function AuditChatMessageBody({
   const fullTextRef = useRef(fullText);
   fullTextRef.current = fullText;
 
-  /** Single interval; read latest length from ref so chunks do not reset the timer (smooth streaming). */
   useEffect(() => {
     if (!isLatestAssistant) return;
     if (skipTypewriter) return;
@@ -182,12 +186,25 @@ export function AuditChatMessageBody({
     [fullText, shownLen],
   );
 
-  const nodes = useMemo(() => renderChatPlainWithFences(slice), [slice]);
+  /** Hide trailing `#` runs while tokens are still arriving (avoids flashing `##` before a heading completes). */
+  const displaySlice = useMemo(() => {
+    if (!streamingPhase) return slice;
+    return slice.replace(/#{1,6}$/, "");
+  }, [slice, streamingPhase]);
+
+  const nodes = useMemo(
+    () => renderChatPlainWithFences(displaySlice, streamingPhase),
+    [displaySlice, streamingPhase],
+  );
 
   useLayoutEffect(() => {
     if (!isLatestAssistant) return;
     onDisplayUpdate?.();
-  }, [isLatestAssistant, shownLen, slice, onDisplayUpdate]);
+  }, [isLatestAssistant, shownLen, displaySlice, onDisplayUpdate]);
 
-  return <div className="space-y-3 text-foreground">{nodes}</div>;
+  return (
+    <div className="min-w-0 w-full space-y-3 text-foreground [overflow-wrap:anywhere]">
+      {nodes}
+    </div>
+  );
 }

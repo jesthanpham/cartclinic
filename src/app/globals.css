@@ -144,12 +144,13 @@ button.store-score-audit-chat-trigger {
   border-width: var(--store-score-audit-chat-border-width);
   border-style: solid;
   border-color: transparent;
+  /* Conic split follows rounded pill geometry; linear left/right leaves a seam on curved corners. */
   background:
     linear-gradient(var(--background), var(--background)) padding-box,
-    linear-gradient(
-        to right,
-        var(--store-score-audit-chat-border-start) 0 50%,
-        var(--store-score-audit-chat-border-end) 50% 100%
+    conic-gradient(
+        from 0deg at 50% 50%,
+        var(--store-score-audit-chat-border-end) 0deg 180deg,
+        var(--store-score-audit-chat-border-start) 180deg 360deg
       )
       border-box;
   background-origin: padding-box, border-box;
@@ -160,10 +161,10 @@ button.store-score-audit-chat-trigger:hover,
 button.store-score-audit-chat-trigger[aria-expanded="true"] {
   background:
     linear-gradient(var(--muted), var(--muted)) padding-box,
-    linear-gradient(
-        to right,
-        var(--store-score-audit-chat-border-start) 0 50%,
-        var(--store-score-audit-chat-border-end) 50% 100%
+    conic-gradient(
+        from 0deg at 50% 50%,
+        var(--store-score-audit-chat-border-end) 0deg 180deg,
+        var(--store-score-audit-chat-border-start) 180deg 360deg
       )
       border-box;
 }
